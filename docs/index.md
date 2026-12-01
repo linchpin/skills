@@ -35,6 +35,7 @@ The fastest way to learn the library is to run one loop end to end.
 | Add guardrails before touching prod | "careful mode — I'm on production" | [`safety-hooks`](skills/safety-hooks.md) |
 | Get the newest version of these skills | "update the skills" | [`skill-updates`](skills/skill-updates.md) |
 | Keep a change small and actually verified | "don't over-engineer this" | [`engineering-discipline`](skills/engineering-discipline.md) |
+| Move a site's ACF sections onto real blocks | "get this site's page components off ACF" | [`wp-acf-to-blocks`](skills/wp-acf-to-blocks.md) |
 
 The [skills index](skills/index.md) lists every skill. The installer also adds a pinned set of generic WordPress skills that we don't maintain; see [Base layer](upstream.md).
 
