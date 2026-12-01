@@ -93,8 +93,9 @@ The fastest way to understand the library is to run one loop end to end:
 | Get the newest version of these skills | "update the skills" | `skill-updates` |
 | Keep a change small and actually verified | "don't over-engineer this" | `engineering-discipline` |
 | Give a plugin an admin screen that matches the others | "add a settings page to this plugin" | `wp-plugin-admin-ui` |
+| Move a site's ACF sections onto real blocks | "get this site's page components off ACF" | `wp-acf-to-blocks` |
 
-The full list is in [Available skills](#available-skills) — 37 of them, each with a
+The full list is in [Available skills](#available-skills) — 38 of them, each with a
 `When to use` section that says exactly when it applies and which skill to use instead.
 
 **When you want to be explicit**, name the skill: *"use the wp-audit skill on the homepage."*
@@ -366,6 +367,7 @@ decision are covered by [`agent-capabilities`](skills/agent-capabilities/SKILL.m
 | `wp-pressable` | WordPress | Operate a Pressable-hosted site (prod/staging) via the Pressable MCP or SSH+WP-CLI; safely diagnose and fix the "renders locally but not on prod" FSE bug where DB template overrides shadow deployed theme files. |
 | `wordpress-blocks` | WordPress | Author and edit page/post content as valid Gutenberg block markup from a chat interface — pattern-first (reuse the site's synced/registered patterns before composing core blocks), with the grammar rules and the validate-before-insert contract. |
 | `wp-block-conventions` | WordPress | Build custom blocks the Linchpin way — apiVersion 3 under `linchpin/`, dynamic `render.php` + Interactivity API `view.js`, parent/child block context, the `wp-scripts` build/registration chain shared by `linchpin-blocks` and project functionality plugins, and editor extensions of core blocks built and enqueued through that same workspace. |
+| `wp-acf-to-blocks` | WordPress | Move a classic or hybrid site's ACF content onto real blocks with Block Alchemy — assess field groups, templates and shortcodes; lay block foundations; gate rendering per post type and template; write converters that emit core and Linchpin blocks or refuse; prove editor validity and visual parity; roll out in bulk; retire the fields. |
 | `wp-implementation-choice` | WordPress | Decide what a request should become — theme work, content, a custom block, a functionality plugin, or an existing plugin — before any code is written. |
 | `wp-plugin-standards` | WordPress | The canonical shape of a Linchpin-owned plugin repo — required files, plugin-header fields, the composer scripts the v4 callers depend on, and which `linchpin/actions@v4` reusable workflows it should call — plus the conformance audit that reports the deltas without fixing or sequencing them. |
 | `wp-plugin-admin-ui` | WordPress | Build or review a plugin's admin screen the Linchpin way — a React app on `@linchpinagency/ui` in psst's shape: an `Admin_Page` that mounts one div, `REST_Base` routes under `{slug}/v1/admin/*`, views of settings cards, DataViews and snackbar notices, and the build that ships it. Never a PHP or Settings API screen. |
