@@ -2,7 +2,7 @@
 name: maintenance-onboarding
 description: Bring a site onto Sisyphus's nightly rolling maintenance — check its Pressable dev site, environment type, DNS, Cloudflare Access, PR checks, PHP pin, GitHub environments and secrets, enrollment and Ghost Inspector suites against the 19-step onboarding checklist, fix what it can with approval, and run linchpin/actions' convert-repo and onboard-site. Use when onboarding or enrolling a site in nightly maintenance, when a new site's first night fails at Preflight, or when Deploy to Dev refuses to install Safety Net. Not for the monthly maintenance/YYYY-MM pass — use `maintenance-window`.
 when_to_use: Also when someone says "roll out nightly maintenance to the next client", "convert this repo to rolling maintenance", "get this site on Sisyphus", "is this site ready for nightly runs", "Safety Net won't install on dev", or "Preflight timed out" on a site that has never passed a night — and at the start of a task made from the onboarding template.
-version: 0.3.1
+version: 0.4.0
 allowed-tools: Read Grep Glob Bash(gh auth status*) Bash(gh repo view*) Bash(gh variable list*) Bash(gh variable get*) Bash(gh secret list*) Bash(gh pr list*) Bash(gh pr view*) Bash(gh pr checks*) Bash(gh run list*) Bash(gh run view*) Bash(gh issue list*) Bash(git ls-remote*) Bash(dig +short*)
 ---
 
@@ -56,7 +56,7 @@ change, and the check has to follow them.
 | Look for | Tells you | If missing |
 | --- | --- | --- |
 | The site's ClickUp task, with its **Fill in first** block | Where to post the check and tick steps; the repository and the three Pressable sites | `task-tracking`: create it from the onboarding template, or work as `NO-TASK` |
-| `vars.HOST` on the repository (`gh variable list --repo <repo>`) | The host. Only `pressable` can be enrolled today | Stop. The nightly sync refuses any other host |
+| `vars.HOST` on the repository (`gh variable list --repo <repo>`) | The host. `pressable` and `wpengine` can be enrolled; for `wpengine`, read [references/wpengine.md](references/wpengine.md) before the first check | Stop for any other host: the nightly sync refuses it |
 | A checkout of linchpin/actions at the `v4` tag, with `bin/convert-repo` and `bin/onboard-site` | The two scripts this skill drives | Clone it, `git checkout v4`. Say so if either script is missing |
 | `gh auth status`, with admin on the repository | Whether environments, secrets and rulesets can be read and written | Stop: an admin has to run phase 2 |
 | The production branch's name (`gh repo view <repo> --json defaultBranchRef`) | `main`, or a `master` to rename before the conversion | — |

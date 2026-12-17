@@ -27,7 +27,7 @@ Things you might say that load it: "roll out nightly maintenance to the next cli
 | Look for | Tells you |
 | --- | --- |
 | The site's ClickUp task | The repository and the three Pressable sites, and where to post |
-| The repository's `HOST` variable | Only `pressable` can be enrolled today |
+| The repository's `HOST` variable | Whether the site is on Pressable or WP Engine; any other host can't be enrolled yet |
 | The production branch's name | `main`, or a `master` to rename before the conversion |
 | Production's PHP and the repository's `PHP_VERSION` | The pin the prep PR sets |
 | A checkout of linchpin/actions at `v4` | `bin/convert-repo` and `bin/onboard-site` |
