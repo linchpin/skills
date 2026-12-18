@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/linchpin/skills/compare/v1.12.0...v1.13.0) (2026-12-18)
+
+
+### Features ✨
+
+* **NO-TASK:** Add wp-acf-to-blocks for converting ACF content to blocks with Block Alchemy ([#88](https://github.com/linchpin/skills/issues/88)) ([d653820](https://github.com/linchpin/skills/commit/d653820097c59aecf1cf584ea4eee6646f41d46c))
+
 ## [1.12.0](https://github.com/linchpin/skills/compare/v1.11.1...v1.12.0) (2026-12-17)
 
 
