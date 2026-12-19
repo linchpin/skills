@@ -107,7 +107,10 @@ Renovate's npm manager extracts `overrides` **recursively** and tracks each unke
 dependency with `depType: "overrides"` (`lib/modules/manager/npm/extract/common/overrides.ts`
 upstream). The shared preset disables every one of them, so Renovate raises no routine bump; a
 disabled entry still gets a `[SECURITY]` fix, as its own PR, never automerged
-([`repo-settings.md`](repo-settings.md)). A range-keyed entry is skipped outright.
+([`repo-settings.md`](repo-settings.md)). A range-keyed entry is skipped outright. Lock-file
+maintenance still refreshes overridden packages along with everything else, inside each
+override's range. An override PR without `[SECURITY]` in its title comes from a repo whose
+config predates this or undoes it: close it and fix the config.
 
 Renovate reads an unkeyed override's locked version from the top-level `node_modules/<name>`
 lock entry only. That goes wrong two ways:

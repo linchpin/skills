@@ -49,8 +49,9 @@ or `github>linchpin/renovatebot-config:automerge`:
   whenever the declared range already admits the fix — the same change we switched Dependabot
   off for.
 - **`vulnerabilityAlerts.enabled: true` and `automerge: false`.** A fix is raised on every base
-  branch Renovate processes, the default branch included, past any `enabled: false` routing
-  rule, and a person merges it.
+  branch Renovate processes, the default branch included, past any `enabled: false` rule, and a
+  person merges it. That includes the repo's own rules: a dependency a repo switches off gets
+  security fixes too.
 - **No routine update for any `overrides` entry.** Every one is disabled, because an override
   is a floor; it still gets a `[SECURITY]` fix, as its own PR labelled `overrides`. A
   range-keyed entry is skipped altogether.
