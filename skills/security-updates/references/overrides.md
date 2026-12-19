@@ -21,7 +21,7 @@ A lockfile-only fix works on the day it lands and then stops being anyone's deci
   the range already admits the fix. [`repo-settings.md`](repo-settings.md) sets it to `bump`.
 
 An override or a `conflict` entry is a line in the manifest that says *this version, because of
-this advisory*. Renovate then tracks it like any other dependency.
+this advisory*. Renovate then tracks it, and raises it again only for a security fix.
 
 ## npm — the scoped override
 
@@ -39,8 +39,8 @@ What keeps it surgical:
   reason. The nested form touches only that parent's subtree.
 - **One entry per parent.** If two parents bring in the vulnerable copy, each gets its own
   nested entry. Don't collapse them into a bare one.
-- **A `^` range of the first patched version.** Never a pin, because an exact version stops
-  Renovate moving it, and pins are a documented cause of stuck security PRs. Never latest
+- **A `^` range of the first patched version.** Never a pin, because an exact version is a
+  ceiling as well as a floor, and pins are a documented cause of stuck security PRs. Never latest
   either. The advisory for `uuid` (CVE-2026-41907) is fixed in 11.1.1, so the entry is
   `^11.1.1`. Entries written as `^14.0.2` cross three majors past `sockjs`'s own `^8.3.2`
   for no advisory's sake.
@@ -77,14 +77,23 @@ didn't. If `npm ls` still shows a vulnerable copy, regenerate the lock file for 
 the tool. Never edit it by hand. Say so in the PR, because the lock diff will be broader than
 one package.
 
-### Renovate keeps it current
+### Renovate raises it only for a security fix
 
 Renovate's npm manager extracts `overrides` **recursively** and tracks each entry as its own
 dependency with `depType: "overrides"` (`lib/modules/manager/npm/extract/common/overrides.ts`
-upstream). On `mantle`'s Dependency Dashboard the `sockjs → uuid` entry is listed with its
-next update queued. So an override never needs reapplying after a build, and bumps arrive as
-ordinary PRs — each its own, never automerged, under the shared preset
-([`repo-settings.md`](repo-settings.md)).
+upstream), so an override never needs reapplying after a build.
+
+An override is a floor, not a dependency to keep current. An in-range release would change
+only the lock file, which this standard rejects, and a newer release is no reason to move a
+floor. So the shared preset switches routine updates to override entries off
+(`enabled: false`) and keeps security fixes on (`vulnerabilityAlerts.enabled: true`, which
+Renovate applies to the vulnerable dependency as `force`). The only PR Renovate opens for an
+override is a `[SECURITY]` one that rewrites its value: its own PR, labelled `overrides`, never
+automerged ([`repo-settings.md`](repo-settings.md)). An override PR without `[SECURITY]` in its
+title comes from a repo whose config predates this or undoes it. Close it and fix the config.
+
+What an override needs from you instead is the retirement check below, in every
+[`maintenance-window`](../../maintenance-window/SKILL.md) pass.
 
 **One blind spot.** Renovate reads an override's locked version only from the top-level
 `node_modules/<name>` lock entry. When npm nests the overridden copy under its parent, because

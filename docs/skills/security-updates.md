@@ -2,7 +2,7 @@
 title: security-updates
 ---
 
-Dependabot is how we find out; the manifest is where we fix it. A fix that lives only in a lock file is invisible in review, and the manifest still allows the vulnerable version, so the next lock file resolved from the wrong side of a conflict brings it straight back. On a Linchpin repo every security fix is written into `package.json` or `composer.json`, where a reviewer sees it and Renovate keeps it current.
+Dependabot is how we find out; the manifest is where we fix it. A fix that lives only in a lock file is invisible in review, and the manifest still allows the vulnerable version, so the next lock file resolved from the wrong side of a conflict brings it straight back. On a Linchpin repo every security fix is written into `package.json` or `composer.json`, where a reviewer sees it, and where Renovate's next security fix for the same package lands.
 
 ## When to reach for it
 
@@ -27,7 +27,8 @@ Things you might say that load it: "there's a CVE in uuid", "the security tab is
 | Direct dependency | Renovate's `[SECURITY]` PR, or you | The manifest range moves up to the first patched version |
 | Transitive npm package | You | A scoped `overrides` entry naming the parent that brings it in, as a range |
 | Transitive Composer package | You | A root `conflict` entry banning the vulnerable range |
-| Keeping the fix current | Renovate | It tracks every override entry as a dependency |
+| A later advisory on an overridden package | Renovate | It tracks every override entry and raises one only for a security fix |
+| Retiring the override | You | Once the parent's own range no longer admits the vulnerable version |
 
 Severity sets the urgency, never the method. How fast each severity has to ship is the agency's patch cadence on [Security Scanning & Monitoring](https://docs.linchpin.com/security-policies-procedures/security-scanning-and-monitoring/). Whatever the urgency, the fix goes on its own branch to the default branch, never into a maintenance window.
 

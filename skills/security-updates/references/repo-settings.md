@@ -48,9 +48,11 @@ or `github>linchpin/renovatebot-config:automerge`:
   or the override value. Renovate's own default, `update-lockfile`, edits only the lock file
   whenever the declared range already admits the fix — the same change we switched Dependabot
   off for.
-- **Every `overrides` update as its own PR**, labelled `overrides`, never automerged. The
-  `automerge` preset restates the rule after its own non-major automerge rule, because
-  `packageRules` are applied in order and a later match wins.
+- **Override entries raised only for security fixes**, each as its own PR labelled
+  `overrides`, never automerged. Routine updates to them are switched off (`enabled: false` on
+  `depType: overrides`), and `vulnerabilityAlerts.enabled: true` lets a security fix through.
+  The `automerge` preset restates the no-automerge rule after its own non-major automerge rule,
+  because `packageRules` are applied in order and a later match wins.
 
 Two things a consuming repo can still get wrong:
 
@@ -59,7 +61,8 @@ Two things a consuming repo can still get wrong:
   change rather than inside a security fix.
 - **Its own `packageRules` undo the preset.** A repo's rules are applied after every preset's,
   so a local rule that automerges all npm minors and patches automerges override bumps again.
-  Exclude overrides from that rule, or repeat the preset's `overrides` rule after it. Likewise
+  Exclude overrides from that rule, or repeat the preset's `overrides` rule after it. A local
+  rule that sets `enabled: true` on npm dependencies brings routine override PRs back. Likewise
   `"vulnerabilityAlerts": { "enabled": false }` switches Renovate's security PRs off entirely.
 
 ### Base branches

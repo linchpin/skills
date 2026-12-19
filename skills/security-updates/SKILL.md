@@ -2,7 +2,7 @@
 name: security-updates
 description: Fix a security advisory in a Linchpin repo's npm or Composer dependencies the house way — Dependabot alerts are the signal and stay on, Dependabot's PRs stay off, and every fix is declared in the manifest, so a transitive package gets a scoped `overrides` entry naming its parent (or a Composer `conflict` floor), never a lockfile-only bump. Use when a Dependabot alert or security advisory lands, when npm audit or composer audit flags a package nothing in package.json names, when a Dependabot security PR is open, or when adding, reviewing or removing an override. Not for routine or major updates — use `dependency-updates`.
 when_to_use: Also when someone says "there's a CVE in uuid", "the security tab is red", "can we just merge the Dependabot PR", "why is this override here", or "can this override come out yet" — and when checking or setting up a repo's Dependabot and Renovate security settings.
-version: 1.0.0
+version: 1.1.0
 allowed-tools: Read Grep Glob Bash(npm audit) Bash(npm audit --omit=dev) Bash(npm ls *) Bash(npm explain *) Bash(npm view *) Bash(composer audit*) Bash(composer why *) Bash(git status*) Bash(git diff*)
 ---
 
@@ -12,7 +12,7 @@ Dependabot is how we **find out**; the manifest is where we **fix it**. A fix th
 in a lock file is invisible in review, and the manifest still allows the vulnerable version, so
 the next lock file resolved from the wrong side of a conflict brings it straight back. On a
 Linchpin repo every security fix is written into `package.json` or `composer.json`, where a
-reviewer sees it and Renovate keeps it current.
+reviewer sees it, and where Renovate's next security fix for the same package lands.
 
 ## When to use
 
@@ -52,7 +52,8 @@ Defers: applying a routine or major update, lockfile hygiene, holds →
 | Direct dependency | Renovate's `[SECURITY]` PR, or you | The manifest range moves up to the first patched version |
 | Transitive npm package | You | A **scoped** `overrides` entry naming the parent that brings it in, as a range |
 | Transitive Composer package | You | A root `conflict` entry banning the vulnerable range |
-| Keeping the fix current | Renovate | It tracks every override entry as a dependency (`depType: overrides`) |
+| A later advisory on an overridden package | Renovate | It tracks every override entry (`depType: overrides`) and raises one **only for a security fix**: the shared preset switches routine override updates off |
+| Retiring the override | You | Once the parent's own range no longer admits the vulnerable version — [Retiring an override](#retiring-an-override) |
 
 This replaces the older *refresh first, override second* rule, which `dependency-updates`
 carried until 2.0.0 and some repos still quote in their `renovate.json`. A lock file refresh
@@ -146,11 +147,13 @@ each [`maintenance-window`](../maintenance-window/SKILL.md) pass, so none outliv
 - **Never** run `npm audit fix --force`; it installs majors silently.
 - **Never** add a bare top-level override (`"uuid": "^14.0.2"`). It rewrites every copy in the
   tree, including ones that were never vulnerable. Name the parent.
-- **Never** pin an override to an exact version. A range lets Renovate keep moving it.
+- **Never** pin an override to an exact version. A range lets Renovate's next security fix
+  rewrite it, and an exact pin is a ceiling as well as a floor: it holds the tree on a
+  vulnerable version once a later advisory lands.
 - **Never** hand-edit a lock file to make an override take; regenerate it with the tool.
 - **Never** set an override above the first patched version "to be safe". The minimum says
-  which advisory the entry answers, and crossing extra majors is risk nobody asked for;
-  anything newer is Renovate's job.
+  which advisory the entry answers, and crossing extra majors is risk nobody asked for. A
+  newer release is no reason to move a floor at all.
 - **Never** fold a security fix into a maintenance window or an unrelated PR.
 - If no patched release exists, or the only one is a major the parent can't run, stop and
   report it with the options: replace the parent, wait for upstream, or dismiss the alert with
