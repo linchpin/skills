@@ -1,8 +1,8 @@
 ---
 name: security-updates
-description: Fix a security advisory in a Linchpin repo's npm or Composer dependencies the house way — Dependabot alerts are the signal and stay on, Dependabot's PRs stay off, and every fix is declared in the manifest, so a transitive package gets a scoped `overrides` entry naming its parent (or a Composer `conflict` floor), never a lockfile-only bump. Use when a Dependabot alert or security advisory lands, when npm audit or composer audit flags a package nothing in package.json names, when a Dependabot security PR is open, or when adding, reviewing or removing an override. Not for routine or major updates — use `dependency-updates`.
+description: Fix a security advisory in a Linchpin repo's npm or Composer dependencies the house way — Dependabot alerts are the signal and stay on, Dependabot's PRs stay off, and every fix is declared in the manifest, so a transitive package gets an `overrides` entry keyed on the vulnerable range (or a Composer `conflict` floor), never a lockfile-only bump. Use when a Dependabot alert or security advisory lands, when npm audit or composer audit flags a package nothing in package.json names, when a Dependabot security PR is open, or when adding, reviewing or removing an override. Not for routine or major updates — use `dependency-updates`.
 when_to_use: Also when someone says "there's a CVE in uuid", "the security tab is red", "can we just merge the Dependabot PR", "why is this override here", or "can this override come out yet" — and when checking or setting up a repo's Dependabot and Renovate security settings.
-version: 1.0.0
+version: 2.0.0
 allowed-tools: Read Grep Glob Bash(npm audit) Bash(npm audit --omit=dev) Bash(npm ls *) Bash(npm explain *) Bash(npm view *) Bash(composer audit*) Bash(composer why *) Bash(git status*) Bash(git diff*)
 ---
 
@@ -12,7 +12,7 @@ Dependabot is how we **find out**; the manifest is where we **fix it**. A fix th
 in a lock file is invisible in review, and the manifest still allows the vulnerable version, so
 the next lock file resolved from the wrong side of a conflict brings it straight back. On a
 Linchpin repo every security fix is written into `package.json` or `composer.json`, where a
-reviewer sees it and Renovate keeps it current.
+reviewer sees it.
 
 ## When to use
 
@@ -32,8 +32,8 @@ each advisory here. Whether a package should be declared at all is
 ## Owns
 
 Canonical for: the security-update standard below; the split between Dependabot and Renovate
-and the repo settings that enforce it; the scoped-override recipe for npm and the `conflict`
-floor for Composer; and an override's whole life — when one is added, how it is verified, and
+and the repo settings that enforce it; the range-keyed override recipe for npm and the
+`conflict` floor for Composer; and an override's whole life — when one is added, how it is verified, and
 when it comes out.
 
 Defers: applying a routine or major update, lockfile hygiene, holds →
@@ -50,9 +50,14 @@ Defers: applying a routine or major update, lockfile hygiene, holds →
 | Find the advisory | **Dependabot alerts** — always on | Renovate reads the same alerts, so switching them off blinds both bots |
 | Raise the fix PR | **Renovate**, via the shared preset — `rangeStrategy: "bump"` | Dependabot's security PRs are switched **off**: they only ever edit the lock file |
 | Direct dependency | Renovate's `[SECURITY]` PR, or you | The manifest range moves up to the first patched version |
-| Transitive npm package | You | A **scoped** `overrides` entry naming the parent that brings it in, as a range |
+| Transitive npm package | You | An `overrides` entry with the **vulnerable range in its key** and the first patched version as a `^` range: `"ws@>=8.0.0 <8.17.1": "^8.17.1"` |
 | Transitive Composer package | You | A root `conflict` entry banning the vulnerable range |
-| Keeping the fix current | Renovate | It tracks every override entry as a dependency (`depType: overrides`) |
+| Moving an override | **Nobody**, unless a new advisory needs it | The shared preset disables every `overrides` entry, so Renovate raises no routine bump. A plain entry still gets its `[SECURITY]` fix; a range-keyed one gets a new key from you |
+
+An override is a security floor, not a dependency to keep current. Between October and December
+2026, when the shared preset still kept overrides current, Renovate raised 118 override PRs
+across seven repositories, four of them security fixes, and moved floors across majors their
+parents could not run.
 
 This replaces the older *refresh first, override second* rule, which `dependency-updates`
 carried until 2.0.0 and some repos still quote in their `renovate.json`. A lock file refresh
@@ -74,7 +79,7 @@ The settings that make this the default on a repo, and how to check them:
 | Open Dependabot alerts (`gh api repos/<owner>/<repo>/dependabot/alerts?state=open`) | Each advisory's package, patched version, `relationship` (direct/transitive), `scope` (runtime/development), and manifest | A 403 or 404 usually means alerts are off. That is the first finding — say so |
 | Every `package.json` / `composer.json` with its own lock file | How many places a fix has to land — a separate `blocks/` project needs its own entry | — |
 | Root `package.json` → `workspaces` | npm reads `overrides` **only at the root** of a workspace set | No `workspaces` → each project with a lock file is its own root |
-| `package.json` → `overrides`, `composer.json` → `conflict` | Fixes already in place. A bare top-level entry is drift; an entry whose parent has moved on can come out | — |
+| `package.json` → `overrides`, `composer.json` → `conflict` | Fixes already in place. An unkeyed top-level entry (`"uuid": "^11.1.1"`) is drift; an unkeyed one under a parent predates range keys, so key it when you touch it; an entry no parent's range overlaps can come out | — |
 | `renovate.json` → `extends`, `vulnerabilityAlerts`, `packageRules`, `baseBranchPatterns` | Whether the shared preset's security behaviour applies, and whether Renovate processes the default branch at all | Only `config:recommended` means Renovate's defaults: security PRs on, but **lockfile-only** (`update-lockfile`) |
 | Dependabot security PRs (`gh api repos/<owner>/<repo>/automated-security-fixes`) and open Dependabot PRs | Whether a second bot is opening lockfile-only fixes | — |
 | Open PRs labelled `security` | A fix already in flight — extend it, don't duplicate it | — |
@@ -90,16 +95,23 @@ first predates this standard. Report it as drift; don't follow it.
    `blocks/package-lock.json`."
 2. **Find the path.** `npm explain <pkg>` (or `npm ls <pkg>`) shows every chain that reaches the
    vulnerable copy; `composer why <vendor/pkg>` does the same for Composer. → You can name each
-   **parent** — the package whose own range admits the vulnerable version — and that range.
+   **parent** — the package whose own range admits the vulnerable version — and that range, and
+   say which majors of the package the advisory covers and each one's first patched version.
 3. **Branch** on its own, one advisory (or one parent) per PR, per
    [`task-tracking`](../task-tracking/SKILL.md). → A branch off an up-to-date default branch.
 4. **Write the fix into the manifest.**
    - **Direct dependency** — raise the declared range to the first patched version
      (`npm install <pkg>@^<patched>`, `composer require <vendor/pkg>:^<patched>`), or merge
      Renovate's `[SECURITY]` PR once it bumps the range rather than only the lock.
-   - **Transitive npm** — a scoped override naming the parent, as a `^` range of the first
-     patched version: `"overrides": { "sockjs": { "uuid": "^11.1.1" } }`. One entry per
-     parent, in every root the Preflight found.
+   - **Transitive npm** — an override keyed on the vulnerable range, valued at the first
+     patched version as a `^` range, one entry per affected major:
+     `"overrides": { "ws@>=7.0.0 <7.5.10": "^7.5.10", "ws@>=8.0.0 <8.17.1": "^8.17.1" }`.
+     npm applies each only where a parent's declared range overlaps the key, so it covers
+     every parent that admits a vulnerable copy, including one added later, and touches
+     nothing else. Nest it under a parent (`"sockjs": { "uuid@<11.1.1": "^11.1.1" }`) only
+     when that parent needs something the others don't, such as a jump across a major because
+     its own major has no patched release: `sockjs` asks for `uuid ^8.3.2`, and 8.x has no
+     fix. Add it in every root the Preflight found.
    - **Transitive Composer** — a root `conflict` entry banning everything below the patched
      version, `"conflict": { "vendor/pkg": "<1.2.3" }`, then
      `composer update vendor/pkg --with-all-dependencies`.
@@ -123,19 +135,23 @@ first predates this standard. Report it as drift; don't follow it.
 
 ## Retiring an override
 
-Every override is a promise to check the parent again. It comes out when **the parent's own
-declared range no longer admits the vulnerable version** — not merely when a newer parent
-exists. That is the only removal test that works for every entry, including ones a lock file
-refresh could have reached.
+An override comes out when **no parent's own declared range admits the vulnerable version any
+more** — not merely when a newer parent exists. That is the only removal test that works for
+every entry, including ones a lock file refresh could have reached.
 
-To find candidates, read the latest run of the repo's `check-overrides` workflow
-(`linchpin/actions`, v4) if it has one. It labels each entry *still needed*, *redundant* or
-*dangling*. *Redundant* only means the tree would currently resolve a safe version without the
-entry; it is not the removal test. Check with
-`npm view <parent>@<installed version> dependencies.<pkg>`, or when the parent has left the
-tree, `npm ls <parent>` comes back empty. Then delete the entry, reinstall, and
-re-run step 5. A clean `npm audit` after the removal is the proof. Check every override in
-each [`maintenance-window`](../maintenance-window/SKILL.md) pass, so none outlives its reason.
+A range-keyed entry applies that test itself: npm stops applying it once no declared range
+overlaps the key, so an entry left in a little too long costs nothing, and removing it is
+cleanup. To check one, `npm explain <pkg>` lists every parent's declared range; the entry is
+inert once none of them overlaps the key (`semver.intersects(range, key)` is false for each).
+For an unkeyed entry under a parent, the test is
+`npm view <parent>@<installed version> dependencies.<pkg>`, or `npm ls <parent>` coming back
+empty once the parent has left the tree.
+
+The `check-overrides` workflow (`linchpin/actions`, v4) labels entries *still needed*,
+*redundant* or *dangling*. *Redundant* only means the tree would currently resolve a safe
+version without the entry; it is not the removal test. Delete the entry, reinstall, and re-run
+step 5. A clean `npm audit` after the removal is the proof. Check every override in each
+[`maintenance-window`](../maintenance-window/SKILL.md) pass, so none outlives its reason.
 
 ## Guardrails
 
@@ -144,13 +160,16 @@ each [`maintenance-window`](../maintenance-window/SKILL.md) pass, so none outliv
 - **Never** fix an advisory with a lockfile-only change — not `npm audit fix`,
   `npm update --package-lock-only`, nor merging a Dependabot PR. Declare it in the manifest.
 - **Never** run `npm audit fix --force`; it installs majors silently.
-- **Never** add a bare top-level override (`"uuid": "^14.0.2"`). It rewrites every copy in the
-  tree, including ones that were never vulnerable. Name the parent.
-- **Never** pin an override to an exact version. A range lets Renovate keep moving it.
+- **Never** add an override without the vulnerable range in its key at the top level
+  (`"uuid": "^14.0.2"`). It rewrites every copy in the tree, including ones that were never
+  vulnerable and ones held on another major for a reason.
+- **Never** key one entry across several majors (`"ws@<8.17.1"` when 7.x has its own patched
+  release). Give each affected major its own key, or the 7.x copies are forced onto 8.x.
+- **Never** pin an override to an exact version. An exact version is a ceiling as well as a
+  floor, and holds the tree below the next advisory's fix.
 - **Never** hand-edit a lock file to make an override take; regenerate it with the tool.
 - **Never** set an override above the first patched version "to be safe". The minimum says
-  which advisory the entry answers, and crossing extra majors is risk nobody asked for;
-  anything newer is Renovate's job.
+  which advisory the entry answers, and crossing extra majors is risk nobody asked for.
 - **Never** fold a security fix into a maintenance window or an unrelated PR.
 - If no patched release exists, or the only one is a major the parent can't run, stop and
   report it with the options: replace the parent, wait for upstream, or dismiss the alert with
@@ -159,7 +178,7 @@ each [`maintenance-window`](../maintenance-window/SKILL.md) pass, so none outliv
 ## Done
 
 - [ ] Each advisory traced to a named parent and its range, in every root that has a lock file.
-- [ ] The fix is in the manifest: a raised range, a scoped override as a range, or a Composer
+- [ ] The fix is in the manifest: a raised range, a range-keyed override, or a Composer
       `conflict` floor. No lockfile-only fix.
 - [ ] `npm ci`, `npm ls <pkg>` and `npm audit` (or `composer audit`) are clean in every root,
       and the gates and build pass from a clean install.

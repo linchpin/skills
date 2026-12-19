@@ -21,29 +21,53 @@ A lockfile-only fix works on the day it lands and then stops being anyone's deci
   the range already admits the fix. [`repo-settings.md`](repo-settings.md) sets it to `bump`.
 
 An override or a `conflict` entry is a line in the manifest that says *this version, because of
-this advisory*. Renovate then tracks it like any other dependency.
+this advisory*. It is a floor, not a dependency to keep current, so nothing moves it but the
+next advisory.
 
-## npm — the scoped override
+## npm — the range-keyed override
 
 ```json
 "overrides": {
-	"sockjs": { "uuid": "^11.1.1" }
+	"ws@>=7.0.0 <7.5.10": "^7.5.10",
+	"ws@>=8.0.0 <8.17.1": "^8.17.1"
 }
 ```
 
-What keeps it surgical:
+An override key may carry a version range, and npm applies the entry only to a dependency
+whose **declared** range overlaps it (`getEdgeRule` in `@npmcli/arborist`'s
+`override-set.js` checks `semver.intersects` against the parent's spec, not the resolved
+version). That makes the key do the work the old *name the parent* rule did, better:
 
-- **Name the parent.** The parent is the package whose own range admits the vulnerable
-  version, which `npm explain <pkg>` shows. A bare `"uuid": "^11.1.1"` rewrites every copy in
-  the tree, including ones that were never vulnerable and ones on a different major for a
-  reason. The nested form touches only that parent's subtree.
-- **One entry per parent.** If two parents bring in the vulnerable copy, each gets its own
-  nested entry. Don't collapse them into a bare one.
-- **A `^` range of the first patched version.** Never a pin, because an exact version stops
-  Renovate moving it, and pins are a documented cause of stuck security PRs. Never latest
-  either. The advisory for `uuid` (CVE-2026-41907) is fixed in 11.1.1, so the entry is
-  `^11.1.1`. Entries written as `^14.0.2` cross three majors past `sockjs`'s own `^8.3.2`
-  for no advisory's sake.
+- **It touches only vulnerable copies.** A parent that asks for `ws ^8.18.0` never overlaps
+  `>=8.0.0 <8.17.1`, so its copy is left alone. An unkeyed `"ws": "^8.17.1"` would rewrite it,
+  and would drag a parent on `ws ^7` onto 8.x.
+- **It covers every parent, including one added later.** linchpin.com carried `ws` under six
+  parents, one nested entry each; two keyed entries cover all of them, and a seventh parent
+  that arrives next month is covered without anyone noticing it arrived.
+- **It retires itself.** Once no parent's declared range overlaps the key, npm stops applying
+  it. Leaving it in a little too long costs nothing (see [Retiring an entry](#retiring-an-entry)).
+- **It says which advisory it answers.** The key is the vulnerable range, the value the first
+  patched version.
+- **Renovate never touches it.** The key is not a valid package name, so Renovate's npm
+  manager skips it (`skipReason: invalid-name`). No routine bumps, and none of the misread
+  security bumps described below.
+
+The rules that keep it surgical:
+
+- **One key per affected major**, each valued at that major's own first patched version. A
+  single `"ws@<8.17.1"` overlaps `ws ^7.3.1` too, and forces those copies onto 8.x.
+- **A `^` range of the first patched version.** Never a pin: an exact version is a ceiling as
+  well as a floor, and holds the tree below the next advisory's fix. Never latest either.
+- **Nest under a parent only when that parent needs something different.** The usual case is
+  a major with no patched release: CVE-2026-41907 affects `uuid` below 11.1.1, `sockjs` asks
+  for `uuid ^8.3.2`, and 8.x has no fix, so moving it to 11.x is a compatibility claim about
+  that one parent: `"sockjs": { "uuid@<11.1.1": "^11.1.1" }`. Keep the range in the nested key
+  too, so the entry still retires itself.
+- **An unkeyed entry under a parent** (`"sockjs": { "uuid": "^11.1.1" }`) is the form this
+  standard used until December 2026. It still works, but Renovate reads it and it never
+  retires itself. Key it when you next touch it: `"sockjs": { "uuid@<11.1.1": "^11.1.1" }`
+  applies to exactly the same edges while the parent still admits a lower version, so the
+  tree does not change.
 - **Sometimes the parent itself is what's stuck.** `markdownlint-cli` pinned an old
   `minimatch` *and* an old `markdown-it`. Overriding `markdownlint-cli` to `^0.49.1` cleared
   three advisories in one entry, on a combination upstream actually ships. Reaching inside it
@@ -77,21 +101,26 @@ didn't. If `npm ls` still shows a vulnerable copy, regenerate the lock file for 
 the tool. Never edit it by hand. Say so in the PR, because the lock diff will be broader than
 one package.
 
-### Renovate keeps it current
+### What Renovate does with an override
 
-Renovate's npm manager extracts `overrides` **recursively** and tracks each entry as its own
+Renovate's npm manager extracts `overrides` **recursively** and tracks each unkeyed entry as a
 dependency with `depType: "overrides"` (`lib/modules/manager/npm/extract/common/overrides.ts`
-upstream). On `mantle`'s Dependency Dashboard the `sockjs → uuid` entry is listed with its
-next update queued. So an override never needs reapplying after a build, and bumps arrive as
-ordinary PRs — each its own, never automerged, under the shared preset
-([`repo-settings.md`](repo-settings.md)).
+upstream). The shared preset disables every one of them, so Renovate raises no routine bump; a
+disabled entry still gets a `[SECURITY]` fix, as its own PR, never automerged
+([`repo-settings.md`](repo-settings.md)). A range-keyed entry is skipped outright.
 
-**One blind spot.** Renovate reads an override's locked version only from the top-level
-`node_modules/<name>` lock entry. When npm nests the overridden copy under its parent, because
-another copy of the same package sits at the top level, Renovate assumes the newest version the
-override's range allows. It then raises nothing for a fix that range already admits, and the
-alert stays open. Don't wait for lock-file maintenance to clear it: raise the override's floor
-to the patched version by hand, the same way you added it.
+Renovate reads an unkeyed override's locked version from the top-level `node_modules/<name>`
+lock entry only. That goes wrong two ways:
+
+- **It misses a fix.** When npm nests the overridden copy under its parent, Renovate assumes
+  the newest version the override's range allows and raises nothing for a fix that range
+  already admits. Raise the floor by hand.
+- **It forces a major.** Where two majors are installed, it credits the top-level copy to an
+  entry pinned on the other one. In a December 2026 dry run on ideainfanttoddler, a `ws`
+  advisory fixed in 8.23.4 rewrote `"webpack-bundle-analyzer": { "ws": "^7.5.14" }` to
+  `^8.23.4`, a major its parent does not accept.
+
+A range-keyed entry has neither problem, because Renovate never reads it.
 
 ## Composer — the `conflict` floor
 
@@ -117,10 +146,21 @@ the parent is what has to move: update it through
 
 ## Retiring an entry
 
-An override comes out when **the parent's own declared range no longer admits the vulnerable
-version**, or when the parent has left the tree.
+An override comes out when **no parent's own declared range admits the vulnerable version any
+more**, or when the parent has left the tree.
 
-`linchpin/actions`' `check-overrides` reusable workflow finds the candidates: it removes each
+**A range-keyed entry applies that test itself.** npm stops applying it once no declared range
+overlaps the key, so it is inert from that day, and removing it is cleanup rather than a
+security decision. `npm explain <pkg>` lists every parent's declared range; the entry can come
+out once none of them overlaps the key:
+
+```bash
+npm explain ws | grep -E '^ws@| from '                      # every declared range for ws
+node -e 'console.log(require("semver").intersects("^8.18.0", ">=8.0.0 <8.17.1"))'   # false: inert
+```
+
+**An unkeyed entry needs the check by hand.** `linchpin/actions`' `check-overrides` reusable
+workflow finds the candidates: it removes each
 entry from a scratch manifest, re-resolves the lock, and reports *still needed*, *redundant*
 (the tree already resolves a safe version without it) or *dangling* (the package has left the
 tree). *Dangling* can come out. *Redundant* is only a candidate, because a lock file that
@@ -148,3 +188,5 @@ go.
 | Alert still open after merge | Another root's lock file (`blocks/`) still has the copy | Add the entry in that root |
 | `EOVERRIDE` | The override clashes with a direct dependency's spec | Reference it as `"$<pkg>"` |
 | The parent breaks at build or runtime | The override crossed the parent's major | Stop: replace the parent, wait for upstream, or document the risk on the alert |
+| Copies on another major moved too | One key spans several majors (`"ws@<8.17.1"` overlaps `ws ^7`) | One key per affected major, each with its own patched version |
+| A range-keyed entry does nothing | No parent's declared range overlaps the key: it is already inert, or the key's range is wrong | `npm explain <pkg>`; widen the key to the advisory's real range, or remove the entry |

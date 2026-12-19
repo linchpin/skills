@@ -48,9 +48,12 @@ or `github>linchpin/renovatebot-config:automerge`:
   or the override value. Renovate's own default, `update-lockfile`, edits only the lock file
   whenever the declared range already admits the fix — the same change we switched Dependabot
   off for.
-- **Every `overrides` update as its own PR**, labelled `overrides`, never automerged. The
-  `automerge` preset restates the rule after its own non-major automerge rule, because
-  `packageRules` are applied in order and a later match wins.
+- **`vulnerabilityAlerts.enabled: true` and `automerge: false`.** A fix is raised on every base
+  branch Renovate processes, the default branch included, past any `enabled: false` routing
+  rule, and a person merges it.
+- **No routine update for any `overrides` entry.** Every one is disabled, because an override
+  is a floor; it still gets a `[SECURITY]` fix, as its own PR labelled `overrides`. A
+  range-keyed entry is skipped altogether.
 
 Two things a consuming repo can still get wrong:
 
@@ -58,14 +61,17 @@ Two things a consuming repo can still get wrong:
   the shared preset is the fix; it also changes grouping and routing, so propose it as its own
   change rather than inside a security fix.
 - **Its own `packageRules` undo the preset.** A repo's rules are applied after every preset's,
-  so a local rule that automerges all npm minors and patches automerges override bumps again.
-  Exclude overrides from that rule, or repeat the preset's `overrides` rule after it. Likewise
-  `"vulnerabilityAlerts": { "enabled": false }` switches Renovate's security PRs off entirely.
+  so a local rule that sets `enabled: true` on npm updates re-enables override bumps. Exclude
+  overrides from it (`"matchDepTypes": ["!overrides"]`). `allowedVersions` holds written to
+  stop Renovate moving an override across a major are dead once the entries are range-keyed;
+  remove them. `"vulnerabilityAlerts": { "enabled": false }` switches Renovate's security PRs
+  off entirely.
 
 ### Base branches
 
 Renovate's security PRs skip schedules and PR limits, but not base branches. The default preset
 targets only `maintenance/*`, so a repo with no open window gets no fixes from Renovate at all.
-The preset README explains how the `maintenance-window` add-on interacts with this. Check the
-resolved `baseBranchPatterns` before relying on Renovate to raise a fix, and when it can't,
-make the fix by hand through the skill's procedure.
+The routing add-ons (`maintenance-window`, `rolling-maintenance`) put the default branch in
+`baseBranchPatterns`, so a repo on either gets fixes there. Check the resolved
+`baseBranchPatterns` before relying on Renovate to raise a fix, and when it can't, make the fix
+by hand through the skill's procedure.
