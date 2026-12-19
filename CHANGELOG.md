@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.14.0](https://github.com/linchpin/skills/compare/v1.13.0...v1.14.0) (2026-12-19)
+
+
+### Features ✨
+
+* **LINCHPIN-6617:** Key npm overrides on the vulnerable range ([#93](https://github.com/linchpin/skills/issues/93)) ([e9e2e87](https://github.com/linchpin/skills/commit/e9e2e872c6f931f9a544728ec5034e4946124fa9))
+
+
+### Bug Fixes 🐛
+
+* **LINCHPIN-6617:** Describe the override dry run without naming the site ([#95](https://github.com/linchpin/skills/issues/95)) ([b634bee](https://github.com/linchpin/skills/commit/b634beea6989ec7e90a4f7395d18e2612144b0b4))
+
 ## [1.13.0](https://github.com/linchpin/skills/compare/v1.12.0...v1.13.0) (2026-12-18)
 
 
