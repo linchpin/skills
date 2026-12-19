@@ -82,6 +82,7 @@ The fastest way to understand the library is to run one loop end to end:
 | Understand a repo you just cloned | "what am I working with here?" | `project-context` |
 | Find out why something's broken | "the hero image 404s on mobile" | `investigate` |
 | Test a site like a user, and fix what's found | "QA the checkout flow" | `web-qa` |
+| Keep a site's nightly QA suite covering its live pages | "the new pages need QA tests" | `qa-site-coverage` |
 | File work for later | "create an issue for the broken footer link" | `task-tracking` |
 | Close out shipped work and log the missing time | "these are all deployed — close them and backfill my time" | `task-closeout` |
 | Check it's ready to commit | "is this ready to commit?" | `quality-gates` |
@@ -95,7 +96,7 @@ The fastest way to understand the library is to run one loop end to end:
 | Give a plugin an admin screen that matches the others | "add a settings page to this plugin" | `wp-plugin-admin-ui` |
 | Move a site's ACF sections onto real blocks | "get this site's page components off ACF" | `wp-acf-to-blocks` |
 
-The full list is in [Available skills](#available-skills) — 38 of them, each with a
+The full list is in [Available skills](#available-skills) — 39 of them, each with a
 `When to use` section that says exactly when it applies and which skill to use instead.
 
 **When you want to be explicit**, name the skill: *"use the wp-audit skill on the homepage."*
@@ -381,6 +382,7 @@ decision are covered by [`agent-capabilities`](skills/agent-capabilities/SKILL.m
 | `agent-capabilities` | Workflow | Right-size what a project loads — audit skill installs for cross-scope duplicates (`--check`), decide which MCP servers the repo actually needs, and scope them so every session stops paying for all of them. |
 | `quality-gates` | Workflow | Run a project's own lint, PHPCS, PHPStan, and test gates before committing — detected from `composer.json`, `package.json`, `phpcs.xml.dist`, and `lint-staged`, never assumed. |
 | `web-qa` | Workflow | QA like a real user and fix what you find — front end, wp-admin, and block editor, with severity, evidence, one atomic commit per fix, and a report-only mode. |
+| `qa-site-coverage` | Workflow | Keep a site's suite on the Linchpin QA platform in step with what the site serves. Crawl the published pages and menu links, give every live page a test and every live menu link a click-through, report what 404s instead of deleting it, flag random content out of comparisons, then seed baselines and prove the suite stable. |
 | `investigate` | Workflow | Root-cause a bug before changing anything — reproduce, read the real error, isolate the layer, explain the mechanism, with WordPress first checks. |
 | `browser-automation` | Workflow | The browser ladder, owned once: Chrome DevTools MCP against real Chrome first, Playwright headless as fallback, plus auth handling and WordPress specifics. |
 | `safety-hooks` | Workflow | Enforced guardrails — a `PreToolUse` hook that makes destructive commands (`wp db drop`, `search-replace` without `--dry-run`, force-push, `rm -rf`) require confirmation, plus an optional edit boundary. Claude Code only. |
