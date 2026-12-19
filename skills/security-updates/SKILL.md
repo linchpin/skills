@@ -2,7 +2,7 @@
 name: security-updates
 description: Fix a security advisory in a Linchpin repo's npm or Composer dependencies the house way — Dependabot alerts are the signal and stay on, Dependabot's PRs stay off, and every fix is declared in the manifest, so a transitive package gets an `overrides` entry keyed on the vulnerable range (or a Composer `conflict` floor), never a lockfile-only bump. Use when a Dependabot alert or security advisory lands, when npm audit or composer audit flags a package nothing in package.json names, when a Dependabot security PR is open, or when adding, reviewing or removing an override. Not for routine or major updates — use `dependency-updates`.
 when_to_use: Also when someone says "there's a CVE in uuid", "the security tab is red", "can we just merge the Dependabot PR", "why is this override here", or "can this override come out yet" — and when checking or setting up a repo's Dependabot and Renovate security settings.
-version: 2.0.0
+version: 2.0.1
 allowed-tools: Read Grep Glob Bash(npm audit) Bash(npm audit --omit=dev) Bash(npm ls *) Bash(npm explain *) Bash(npm view *) Bash(composer audit*) Bash(composer why *) Bash(git status*) Bash(git diff*)
 ---
 
