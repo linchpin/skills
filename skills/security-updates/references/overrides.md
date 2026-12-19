@@ -119,7 +119,7 @@ lock entry only. That goes wrong two ways:
   the newest version the override's range allows and raises nothing for a fix that range
   already admits. Raise the floor by hand.
 - **It forces a major.** Where two majors are installed, it credits the top-level copy to an
-  entry pinned on the other one. In a December 2026 dry run on ideainfanttoddler, a `ws`
+  entry pinned on the other one. In a December 2026 dry run on a client site, a `ws`
   advisory fixed in 8.23.4 rewrote `"webpack-bundle-analyzer": { "ws": "^7.5.14" }` to
   `^8.23.4`, a major its parent does not accept.
 
