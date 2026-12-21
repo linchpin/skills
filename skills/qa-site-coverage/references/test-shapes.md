@@ -91,7 +91,10 @@ it once the page ships.
 ## Form guard test
 
 Proves the form is protected and refuses an empty submission. Validation fails, so nothing
-is sent. Comparisons are off: an error state isn't a baseline.
+is sent. Comparisons are off: an error state isn't a baseline. It runs on every environment,
+production included. A test that really submits the form needs the site's test keys, so it
+goes in its own suite (for example `suites/form-submits/`) mapped only to the environments
+that have them, and starts by checking the test key is present so it stops anywhere else.
 
 ```yaml
 name: "Contact form: refuses an empty submission"

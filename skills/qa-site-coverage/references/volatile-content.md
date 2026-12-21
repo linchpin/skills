@@ -29,4 +29,6 @@ from the ARIA snapshot for every test, and steps that use the target are unaffec
   what the baseline is for: a person approves the change.
 - **A list of latest posts.** Expect a structure change when a post is published, and
   approve it. Flagging the query block would hide every listing on the site.
-- **Hostnames that differ by environment.** Baselines are already per environment.
+- **Hostnames that differ by environment.** Baselines are per environment, seeded on
+  production and copied to the others, so a host in a link is approved once per
+  environment, not flagged.

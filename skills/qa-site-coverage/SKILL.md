@@ -2,7 +2,7 @@
 name: qa-site-coverage
 description: Keep a site's Linchpin QA suite (qa.linchpin.com, over the QA MCP) in step with the site — list its published pages and menu links, compare them with the suite's page and menu tests, draft and validate tests for live pages that have none, report tested pages and menu links that now 404, then run the suite to seed baselines and prove it stable. Use when pages ship, move or go away, when asked to "add QA tests for the new pages" or "set up a nightly QA suite for this site", or when a nightly run fails because a page is gone. Not for exploring a site for bugs by hand — use `web-qa`.
 when_to_use: Also when someone says "does the suite cover the whole site", "the menu changed, update the tests", "which pages have no tests", "a page test started 404ing", or "seed the baselines for the new suite".
-version: 0.1.0
+version: 0.2.0
 allowed-tools: Read Grep Glob
 ---
 
@@ -15,6 +15,12 @@ everything else is reported to the people who own the site rather than hidden or
 
 The suite is the record. Each page test names its path, so the next run of this skill
 compares the site with the suite directly and needs no separate inventory.
+
+**One suite for every environment, written from production.** Production is where a site's
+tests start. Development and staging run the same tests: only the base URL changes (from
+the environment), plus per-environment variables, or which suites run there. A development
+site is usually a nightly copy of production's database, so after each sync it shows
+production's content. Build on production, then confirm the other environments match it.
 
 ## When to use
 
@@ -29,7 +35,8 @@ into the nightly maintenance run — [`maintenance-onboarding`](../maintenance-o
 
 ## Owns
 
-Canonical for: the crawl → compare → write → seed loop; how page, menu and form-guard tests
+Canonical for: the crawl → compare → write → seed loop; writing one suite for every
+environment from production; how page, menu and form-guard tests
 are shaped ([`references/test-shapes.md`](references/test-shapes.md)); which content to leave
 out of comparisons ([`references/volatile-content.md`](references/volatile-content.md)); and
 what is reported instead of deleted.
@@ -43,19 +50,23 @@ nightly mapping → [`maintenance-onboarding`](../maintenance-onboarding/SKILL.m
 | QA MCP `whoami` | Permissions. You need `tests:read`, `write`, `run` and `inspect` | Stop and say which is missing. A grant changed mid-session needs a new session |
 | `get_project` | Environments and base URLs, existing targets, storage mode | Wrong slug: `list_projects` |
 | `list_tests` (suite) and `list_runs` | What is tested today and how it has been doing | An empty suite is fine; this is a first build |
-| Which environment the nightly run tests | Where "live" is decided (usually development) | Ask; don't assume production |
-| `<base>/wp-json/wp/v2/pages?per_page=100&_fields=link,slug` on a public environment | The published pages. Page through `X-WP-TotalPages` | Not WordPress, or REST blocked: use `sitemap.xml`; failing that, ask for the page list |
+| The production environment in `get_project` | Where the suite is written from: "live" means live on production | No production environment: ask which environment is the source |
+| Which environment the nightly run tests | Where the suite runs each night, often development synced from production | Ask; it changes where you prove stability, not where you write |
+| `<production>/wp-json/wp/v2/pages?per_page=100&_fields=link,slug` | The published pages. Page through `X-WP-TotalPages` | Not WordPress, or REST blocked: use `sitemap.xml`; failing that, ask for the page list |
 
 An environment behind Cloudflare Access can't be fetched with `curl`. Use `inspect_page`,
-which signs in with the environment's configured service token.
+which signs in with the environment's configured service token, or the host's WP-CLI for
+the page list. A development copy is a fallback for listing pages only, and only right
+after its sync: it can lag production by a day or hold pages production has dropped.
 
 ## Procedure
 
 1. **Inventory before changing anything.** Report the project's targets (with
    `inspect_page` checks: matched, missing, ambiguous), tests and recent runs. Name what
    looks stale. Nothing gets retired without the person. → The person has seen what exists.
-2. **Crawl what is live.** For each published page, request its permalink on the nightly
-   environment and keep the 200s. A published page can still 404 at its own address (a
+2. **Crawl what is live.** For each published page, request its permalink on production
+   and keep the 200s. Then check the same paths on the other environments; a path that
+   differs is a finding about that environment, not a reason to change the test. A published page can still 404 at its own address (a
    rewrite conflict). That's a finding, not a test. For menu links, read the rendered HTML
    of the home page: an `inspect_page` ARIA snapshot shows only the open menu panel, so a
    flyout's other links never appear in it. → A list of live paths, and a list of menu
@@ -71,15 +82,24 @@ which signs in with the environment's configured service token.
    `ignoreInComparisons`
    ([`references/volatile-content.md`](references/volatile-content.md)). → `inspect_page`
    with `targetNames` shows each new target matched on every environment.
-5. **Write the tests.** Shapes and naming are in
-   [`references/test-shapes.md`](references/test-shapes.md). Run `validate_test` on each, show
+5. **Write the tests once, for every environment.** Shapes and naming are in
+   [`references/test-shapes.md`](references/test-shapes.md). Every `goto` starts with
+   `{{baseUrl}}` and every `expect: url` is a path, so the environment supplies the host. A
+   value that differs by environment goes in a per-environment variable. A test that can
+   run only on some environments (a real form submission that needs the site's test keys)
+   goes in its own suite, mapped only to those environments. Never put it in the shared
+   suite with a first check that fails everywhere else. Run `validate_test` on each, show
    the person the targets and tests, and save only after they approve. Every test goes
-   directly in `suites/<suite>/`. → `list_tests` with the suite lists every test.
-6. **Seed and prove.** Run the suite once on each environment. The first run seeds each
-   test's ARIA baseline there; visual baselines wait for a person to approve them on the
-   run page, so list them. Then run twice more on the nightly environment. A test that fails
-   once in three is flaky: fix it before it goes nightly. → Two consecutive runs where every
-   failure is a known, reported site problem.
+   directly in `suites/<suite>/`. → `list_tests` with the suite lists every test, and the
+   shared suite can pass on every environment.
+6. **Seed and prove, production first.** Run the suite on production. The first run seeds
+   each test's ARIA baseline there; visual baselines wait for a person to approve them on
+   the run page, so list them. Baselines are kept per environment, so a person then copies
+   production's to the other environments (the project's Environments tab, "Copy
+   baselines"; structure is opt-in). Never let a synced development seed its own baselines
+   from content that is about to be replaced. Then run twice more on the nightly
+   environment. A test that fails once in three is flaky: fix it before it goes nightly.
+   → Two consecutive runs where every failure is a known, reported site problem.
 7. **Hand off.** File the findings through [`task-tracking`](../task-tracking/SKILL.md). Add
    to an existing task before opening a new one. Ask before mapping the suite into a nightly
    run, and before turning on the project's "Fail tests on visual differences" gate. → The
@@ -88,10 +108,12 @@ which signs in with the environment's configured service token.
 ## Guardrails
 
 - **Never** delete, retire or rewrite a test to make a run green. A page that is gone is
-  reported, and a person decides. The QA MCP has no delete tool, and that's deliberate.
+  reported, and a person decides. `trash_test` (restorable for 30 days) is for after that
+  decision, never to clear a failure.
 - **Never** submit a form that would send anything. A form test submits empty and expects
   the validation errors. A real submission needs the site's test keys on a non-production
-  environment, which is a site change to ask about first.
+  environment, which is a site change to ask about first, and its tests live in their own
+  suite mapped only there.
 - **Never** approve baselines yourself. Approval is a person's judgment in the run page.
 - **Never** enter credentials or weaken an environment's Access policy to reach it. If the
   configured sign-in fails, stop and report it.
@@ -112,22 +134,26 @@ which signs in with the environment's configured service token.
   click's "visible, enabled and stable" wait, and a timeout is never retried. Keep each
   menu test to a few click-throughs (one per panel), and expect the open state after
   opening a menu.
-- **Baselines are per environment.** Development and production differ by hostname, so each
-  seeds its own.
+- **Baselines are per environment.** Each environment compares against its own, so seed
+  production first and copy production's to the others. A structure copy carries absolute
+  link addresses: a site whose internal links include the host shows those as differences
+  on the other environments, and a person approves them there once.
 - **`inspect_page` fails outright on a 404.** Check a suspect path's status another way.
 - **Slugs can differ between environments** after a change that hasn't synced down yet.
-  Report the divergence; don't pick a side in the test.
+  The test follows production; report the divergence.
 - **Probing a Pressable site from a local browser** needs the browser's real Chrome major
   version in the user agent, or Pressable answers 403 "Checking your browser...".
 
 ## Done
 
 - [ ] The inventory was shown before any change.
-- [ ] Every live page on the nightly environment has a page test, named by its path.
+- [ ] Every live page on production has a page test, named by its path.
+- [ ] The shared suite uses `{{baseUrl}}` and paths only; environment-only tests sit in their
+      own suite.
 - [ ] Every live menu link is clicked through by a menu test; every broken one is reported.
 - [ ] New targets match on every environment; volatile content is flagged.
 - [ ] Every test passed `validate_test` and was saved with the person's approval.
-- [ ] One run per environment, then two consecutive runs on the nightly environment with
-      only known, reported failures.
+- [ ] Baselines seeded on production and copied to the other environments by a person, then
+      two consecutive runs on the nightly environment with only known, reported failures.
 - [ ] The person has the list of visual baselines to approve and the site findings, filed
       via `task-tracking`.
