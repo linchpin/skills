@@ -1,7 +1,7 @@
 ---
 name: wp-block-conventions
 description: Build and edit custom Gutenberg blocks the way Linchpin structures them — apiVersion 3 under the `linchpin/` namespace, dynamic `render.php` plus Interactivity API `view.js`, parent/child blocks wired through block context, and the shared wp-scripts build with `--blocks-manifest --webpack-copy-php --experimental-modules`. Use when creating a custom block, editing an existing one, adding a control, style setting or toolbar button to a core block in the editor, deciding whether a block belongs in the shared linchpin-blocks plugin or a project's functionality plugin, or reviewing block or editor JavaScript. Not for authoring page content from blocks — use `wordpress-blocks`.
-version: 1.3.0
+version: 1.4.0
 when_to_use: Also when someone asks to "add a setting to the Quote block", "add a color picker to a block style", "extend a core block", "add a sidebar panel in the editor", or writes an editor.BlockEdit filter, registerPlugin or registerFormatType.
 allowed-tools: Read Grep Glob Bash(npm run lint:js) Bash(npm run lint:css) Bash(npm run build)
 ---
@@ -86,6 +86,8 @@ the field-by-field detail, the parent/child context pattern, and `render.php` co
 - **Ship an `example`** with representative `innerBlocks` so the inserter preview isn't blank.
 - **Lean on `supports`** (color, spacing, typography, layout, `anchor`) before inventing
   custom attributes — you get the core UI and theme.json integration for free.
+- Follow [WordPress HTML rendering](../wp-html-rendering/SKILL.md) when creating markup,
+  editing existing HTML or checking output escaping in `render.php`.
 - **PHP logic belongs in a Model/Helper class**, not inline in `render.php`. Keep render
   files to composing wrapper attributes and echoing markup.
 
