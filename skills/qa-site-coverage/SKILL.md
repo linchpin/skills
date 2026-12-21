@@ -1,8 +1,8 @@
 ---
 name: qa-site-coverage
 description: Keep a site's Linchpin QA suite (qa.linchpin.com, over the QA MCP) in step with the site — list its published pages and menu links, compare them with the suite's page and menu tests, draft and validate tests for live pages that have none, report tested pages and menu links that now 404, then run the suite to seed baselines and prove it stable. Use when pages ship, move or go away, when asked to "add QA tests for the new pages" or "set up a nightly QA suite for this site", or when a nightly run fails because a page is gone. Not for exploring a site for bugs by hand — use `web-qa`.
-when_to_use: Also when someone says "does the suite cover the whole site", "the menu changed, update the tests", "which pages have no tests", "a page test started 404ing", or "seed the baselines for the new suite".
-version: 0.2.0
+when_to_use: Also when someone says "does the suite cover the whole site", "the menu changed, update the tests", "which pages have no tests", "a page test started 404ing", "the mobile menu isn't tested", or "seed the baselines for the new suite".
+version: 0.3.0
 allowed-tools: Read Grep Glob
 ---
 
@@ -22,6 +22,12 @@ the environment), plus per-environment variables, or which suites run there. A d
 site is usually a nightly copy of production's database, so after each sync it shows
 production's content. Build on production, then confirm the other environments match it.
 
+**Every test runs at each of the project's viewports.** A run opens each test once per
+viewport the project runs at by default (`get_project` lists them, with `defaultOn`),
+typically Desktop, Tablet and Mobile. A page test holds at every size and names no viewports.
+A test of something that exists only at some sizes, such as a toggle menu on narrow screens
+or a hover menu on wide ones, names them with a top-level `viewports` list.
+
 ## When to use
 
 - Building a site's first nightly suite on the QA platform.
@@ -36,7 +42,7 @@ into the nightly maintenance run — [`maintenance-onboarding`](../maintenance-o
 ## Owns
 
 Canonical for: the crawl → compare → write → seed loop; writing one suite for every
-environment from production; how page, menu and form-guard tests
+environment from production; which tests are narrowed to which viewports; how page, menu and form-guard tests
 are shaped ([`references/test-shapes.md`](references/test-shapes.md)); which content to leave
 out of comparisons ([`references/volatile-content.md`](references/volatile-content.md)); and
 what is reported instead of deleted.
@@ -48,7 +54,7 @@ nightly mapping → [`maintenance-onboarding`](../maintenance-onboarding/SKILL.m
 | Look for | Tells you | If missing |
 | --- | --- | --- |
 | QA MCP `whoami` | Permissions. You need `tests:read`, `write`, `run` and `inspect` | Stop and say which is missing. A grant changed mid-session needs a new session |
-| `get_project` | Environments and base URLs, existing targets, storage mode | Wrong slug: `list_projects` |
+| `get_project` | Environments and base URLs, viewports and which run by default, existing targets, storage mode | Wrong slug: `list_projects` |
 | `list_tests` (suite) and `list_runs` | What is tested today and how it has been doing | An empty suite is fine; this is a first build |
 | The production environment in `get_project` | Where the suite is written from: "live" means live on production | No production environment: ask which environment is the source |
 | Which environment the nightly run tests | Where the suite runs each night, often development synced from production | Ask; it changes where you prove stability, not where you write |
@@ -69,15 +75,18 @@ after its sync: it can lag production by a day or hold pages production has drop
    differs is a finding about that environment, not a reason to change the test. A published page can still 404 at its own address (a
    rewrite conflict). That's a finding, not a test. For menu links, read the rendered HTML
    of the home page: an `inspect_page` ARIA snapshot shows only the open menu panel, so a
-   flyout's other links never appear in it. → A list of live paths, and a list of menu
-   links with each link's status.
+   flyout's other links never appear in it. Then `inspect_page` the home page with
+   `viewport` set to each default viewport, to see which menu each size shows: often a
+   toggle on Mobile and Tablet and an inline or hover menu on Desktop. → A list of live
+   paths, a list of menu links with each link's status, and which menu each viewport shows.
 3. **Compare with the suite.** A live page with no test gets a drafted page test. A tested
    page that now 404s, and a menu link to a page that doesn't exist, are **reported**, never
    deleted or quietly dropped. A link that misses a page published at another address
    (`/team/` when the page is `/about/team/`) is reported as a wrong link. Missing pages are
    site work, not QA failures. → Three lists: to add, to report, unchanged.
 4. **Targets.** Prefer role and name, then label, then CSS. Check each new target's markup
-   on **every** environment before saving: a saved target can't be edited or removed, and a
+   on **every** environment, and at every viewport a test using it runs at (`inspect_page`
+   with `viewport`), before saving: a saved target can't be edited or removed, and a
    wrong one can only be replaced under a new name. Flag volatile content with
    `ignoreInComparisons`
    ([`references/volatile-content.md`](references/volatile-content.md)). → `inspect_page`
@@ -88,17 +97,23 @@ after its sync: it can lag production by a day or hold pages production has drop
    value that differs by environment goes in a per-environment variable. A test that can
    run only on some environments (a real form submission that needs the site's test keys)
    goes in its own suite, mapped only to those environments. Never put it in the shared
-   suite with a first check that fails everywhere else. Run `validate_test` on each, show
+   suite with a first check that fails everywhere else. A test of UI that exists only at
+   some sizes names them: `viewports: [mobile, tablet]` for a toggle menu, `[desktop]` for
+   a hover menu. Name only viewports that are on by default, or the nightly run leaves the
+   test out (`notRun` says why). Run `validate_test` on each, show
    the person the targets and tests, and save only after they approve. Every test goes
    directly in `suites/<suite>/`. → `list_tests` with the suite lists every test, and the
    shared suite can pass on every environment.
 6. **Seed and prove, production first.** Run the suite on production. The first run seeds
-   each test's ARIA baseline there; visual baselines wait for a person to approve them on
-   the run page, so list them. Baselines are kept per environment, so a person then copies
+   each test's ARIA baseline there, one per viewport; visual baselines wait for a person to
+   approve them on the run page, so list them by viewport. Baselines are kept per environment, so a person then copies
    production's to the other environments (the project's Environments tab, "Copy
    baselines"; structure is opt-in). Never let a synced development seed its own baselines
    from content that is about to be replaced. Then run twice more on the nightly
    environment. A test that fails once in three is flaky: fix it before it goes nightly.
+   A test that fails at one viewport only is a layout finding at that size, reported with
+   the viewport (`get_run` names each run's), unless the test shouldn't run there: then
+   narrow it.
    → Two consecutive runs where every failure is a known, reported site problem.
 7. **Hand off.** File the findings through [`task-tracking`](../task-tracking/SKILL.md). Add
    to an existing task before opening a new one. Ask before mapping the suite into a nightly
@@ -134,7 +149,14 @@ after its sync: it can lag production by a day or hold pages production has drop
   click's "visible, enabled and stable" wait, and a timeout is never retried. Keep each
   menu test to a few click-throughs (one per panel), and expect the open state after
   opening a menu.
-- **Baselines are per environment.** Each environment compares against its own, so seed
+- **Viewports multiply a run.** Three default viewports make three runs per test: three
+  times the browser time, the baselines and the failures to read. A project made before
+  viewports runs Desktop only by default; turning Tablet and Mobile on is the project
+  owner's call, not this skill's.
+- **`viewports` names only what the project has.** `validate_test` refuses an unknown name,
+  and a test narrowed to viewports a run doesn't use is left out of it with the reason in
+  `notRun`, not failed.
+- **Baselines are per environment, and per viewport.** Each environment compares against its own, so seed
   production first and copy production's to the others. A structure copy carries absolute
   link addresses: a site whose internal links include the host shows those as differences
   on the other environments, and a person approves them there once.
@@ -151,6 +173,8 @@ after its sync: it can lag production by a day or hold pages production has drop
 - [ ] The shared suite uses `{{baseUrl}}` and paths only; environment-only tests sit in their
       own suite.
 - [ ] Every live menu link is clicked through by a menu test; every broken one is reported.
+- [ ] Tests of UI that exists only at some sizes (toggle menus, hover menus) name their
+      `viewports`; every other test runs at every viewport.
 - [ ] New targets match on every environment; volatile content is flagged.
 - [ ] Every test passed `validate_test` and was saved with the person's approval.
 - [ ] Baselines seeded on production and copied to the other environments by a person, then
