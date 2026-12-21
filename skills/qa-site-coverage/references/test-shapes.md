@@ -13,6 +13,31 @@ Target names are examples; use the project's own, and add any that are missing f
 - Menu tests: one per menu panel, `menu-links-<panel>.test.yaml`, plus one that opens the
   menu and checks every panel shows.
 - Form guards: `<form>-guard.test.yaml`.
+- A menu that differs by size gets a set of menu tests per layout, with the layout in the
+  file and test names: `menu-mobile-links-<panel>.test.yaml`, "Menu (mobile): …".
+
+## Viewports
+
+A run opens every test at each viewport the project runs at by default. Page tests and form
+guards name no viewports: they hold at every size, and each viewport keeps its own baselines.
+Menu tests name the viewports their menu exists at, when it doesn't exist at all of them.
+Check with `inspect_page` and `viewport` which menu each size shows.
+
+```yaml
+name: "Menu (mobile): opens and shows every category"
+suite: nightly
+viewports: [mobile, tablet]        # the toggle exists only on narrow screens
+visualCompare: false
+ariaTarget: menu.flyout
+steps:
+  - goto: "{{baseUrl}}/"
+  - click: header.menuToggle
+  - expect: present
+    target: header.menuOpen
+```
+
+A desktop hover or inline menu gets the same tests with `viewports: [desktop]`. A site that
+shows one flyout menu at every size, like the examples below, leaves `viewports` out.
 
 ## Page test
 
