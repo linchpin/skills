@@ -555,7 +555,19 @@ function main(argv) {
   process.exitCode = 2;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Node resolves this module's URL to its real path, but argv[1] keeps the path it was called
+// by. Skills are often installed as a symlink into a library checkout, so compare real paths;
+// otherwise a run through the symlink exits 0 having done nothing.
+function isMain() {
+  if (!process.argv[1]) return false;
+  try {
+    return import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   try {
     main(process.argv.slice(2));
   } catch (e) {

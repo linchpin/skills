@@ -1,4 +1,5 @@
-// Tests for lighthouse-runs.mjs. Pure functions only — no Chrome, no network.
+// Tests for lighthouse-runs.mjs. Pure functions, plus one check that the CLI starts when called
+// through a symlink — no Chrome, no network.
 //
 //   node --test skills/wp-performance-audit/scripts/lighthouse-runs.test.mjs
 //
@@ -7,7 +8,12 @@
 // run that failed outright, a GTM-blocked comparison that halved blocking time, and a release
 // comparison where one page gained 26 points and another only moved its LCP.
 
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import {
   baselineOptions,
@@ -323,4 +329,18 @@ test('a stripped baseline still compares against a fresh run, matched by path', 
   assert.match(md, /\| Homepage `\/` \| 45 → 58 \|.*\| Improved \|/);
   assert.match(md, /\| Odd path `\/a--%3Eb\/` \| missing on one side \|/);
   assert.match(md, /\| Autoloaded options \| not measured \| 640 KB \| n\/a \|/);
+});
+
+test('the CLI runs when the skill is installed as a symlink', () => {
+  const skillDir = fileURLToPath(new URL('..', import.meta.url));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lighthouse-runs-'));
+  try {
+    const linked = path.join(home, 'wp-performance-audit');
+    fs.symlinkSync(skillDir, linked, 'dir');
+    const result = spawnSync(process.execPath, [path.join(linked, 'scripts', 'lighthouse-runs.mjs')], { encoding: 'utf8' });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /^usage: lighthouse-runs\.mjs run/);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
 });
