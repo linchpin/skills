@@ -116,8 +116,12 @@ $block_wrapper_attrs = get_block_wrapper_attributes( [
 - Always emit the wrapper through **`get_block_wrapper_attributes()`** — it carries the
   `supports`-generated classes and inline styles. Hand-writing the wrapper drops them.
 - `$attributes`, `$content`, `$block` are provided; document them in the docblock.
-- **Escape on output** (`esc_html`, `esc_attr`, `wp_kses_post`) and pass structured data
-  through `wp_json_encode` for directives.
+- Pass raw values with fixed attribute names to [get_block_wrapper_attributes()](https://developer.wordpress.org/reference/functions/get_block_wrapper_attributes/).
+  Core escapes the values. Print the returned attributes directly on the wrapper.
+  Use `wp_json_encode()` for structured directive data before passing it to Core.
+- Follow [WordPress HTML rendering](../../wp-html-rendering/SKILL.md) for renderer
+  selection, escaping and tests. Verify the wrapper retains custom classes, styles
+  and directives in the rendered block.
 - Non-trivial logic goes in a `Model\Blocks\<Block>` class; helpers like `classNames()` and
   block-gap resolution live in `Helper\Block_Utils`.
 
