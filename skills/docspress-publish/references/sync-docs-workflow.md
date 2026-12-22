@@ -25,7 +25,7 @@ name: Sync docs to WordPress
 #
 # actions/checkout is pinned to an immutable commit SHA: it is third party, and
 # this job is exposed to a WordPress token. linchpin/docspress is not pinned —
-# it is our own fork, in our own organisation, behind branch protection, so a
+# it is our own project, in our own organization, behind branch protection, so a
 # SHA pin defends against nothing here while guaranteeing we miss its fixes.
 # See its README for how the major tag moves.
 
@@ -135,13 +135,9 @@ if: >-
   )
 ```
 
-Upstream also runs a `schedule:` (cron `3/5 * * * *`) to pick up WordPress edits, since
-only a repo push would otherwise trigger a run. Weigh that against five-minute Actions
-usage before copying it.
-
-Reference: `Automattic/docspress` `.github/workflows/sync-docs.yml` at tag
-`wordpress-0.10.1` is their own dogfood config and is fully promoted (reconcile,
-`status: publish`, `dry-run: false`). **Do not copy it wholesale.**
+A `schedule:` trigger (such as cron `3/5 * * * *`) also picks up WordPress edits, since only a
+repo push would otherwise trigger a run. Weigh that against five-minute Actions usage before
+adding it.
 
 ## Verifying the pins
 

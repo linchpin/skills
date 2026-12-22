@@ -1,7 +1,7 @@
 ---
 name: docspress-publish
-description: Publish a repo's Markdown docs to docs.linchpin.com with DocsPress — the shared page tree, the pinned linchpin/docspress fork that scopes deletion per repo, the WP_ACCESS_TOKEN secret, and the dry-run to draft to publish promotion ladder. Use when a project needs documentation published, when asked to "set up docspress" or "get these docs on the docs site", when a sync-docs workflow fails or deletes another repo's pages, or when docs exist in the repo but nowhere else. Not for writing the docs themselves — that's `generate-docs-from-source`, vendored from the same fork.
-version: 1.2.2
+description: Publish a repo's Markdown docs to docs.linchpin.com with DocsPress — the shared page tree, the linchpin/docspress action that scopes deletion per repo, the WP_ACCESS_TOKEN secret, and the dry-run to draft to publish promotion ladder. Use when a project needs documentation published, when asked to "set up docspress" or "get these docs on the docs site", when a sync-docs workflow fails or deletes another repo's pages, or when docs exist in the repo but nowhere else. Not for writing the docs themselves — that's `generate-docs-from-source`, vendored from the same repo.
+version: 1.3.0
 allowed-tools: Read Grep Glob Bash(git remote get-url*) Bash(gh secret list*)
 ---
 
@@ -9,7 +9,8 @@ allowed-tools: Read Grep Glob Bash(git remote get-url*) Bash(gh secret list*)
 
 DocsPress does not write documentation. It is a **sync action**: it reads Markdown out of
 `docs/` and creates or updates WordPress Pages from it. Two halves, and only the second one
-is ours — content comes from the upstream generator, and this skill owns where it lands.
+is this skill's — content comes from `generate-docs-from-source`, and this skill owns where it
+lands.
 
 The part that is genuinely Linchpin-specific is small but unguessable: every project
 publishes into **one shared page tree** on `docs.linchpin.com`, which means a
@@ -25,7 +26,7 @@ trash them.
 
 **Not this skill:**
 
-- **Writing the docs** → upstream `generate-docs-from-source` (see [Preflight](#preflight)).
+- **Writing the docs** → `generate-docs-from-source` (see [Preflight](#preflight)).
 - **Committing and opening the PR** → [`commit-and-release`](../commit-and-release/SKILL.md)
   and [`task-tracking`](../task-tracking/SKILL.md).
 - **Operating the docs site itself** (its theme, its database) →
@@ -34,12 +35,12 @@ trash them.
 
 ## Owns
 
-Canonical for: the `docs.linchpin.com` target configuration, the pinned fork and why it is
-not upstream, `managed-path` ownership scoping, how `WP_ACCESS_TOKEN` is scoped, the per-repo
+Canonical for: the `docs.linchpin.com` target configuration, our `linchpin/docspress`
+action, `managed-path` ownership scoping, how `WP_ACCESS_TOKEN` is scoped, the per-repo
 `.docspress/brief.md` contract, and the promotion ladder.
 
 Defers: documentation content and block selection → `generate-docs-from-source`, vendored
-from the same fork; commits and PRs → `commit-and-release`; branch and task →
+from the same repo; commits and PRs → `commit-and-release`; branch and task →
 `task-tracking`.
 
 ## Preflight
@@ -51,7 +52,7 @@ Read before acting. Never assume a repo's shape.
 | `git remote get-url origin` | The repo slug — this becomes the page-tree segment | Ask; do not guess from the directory name |
 | `docs/` contents | Whether content exists, and whether anything there should *not* be published | Nothing to sync yet — generate first |
 | `.github/workflows/sync-docs.yml` | Already wired; you are debugging, not installing | Install it from `references/sync-docs-workflow.md` |
-| `gh secret list --repo <owner>/<repo>` | Only whether the token is set on **this repo** | Not a blocker — an organisation secret never appears here. See step 5 |
+| `WP_ACCESS_TOKEN` in the repository or inherited organization secrets | Whether the workflow can authenticate | Check both lists (step 5), then tell the repo owner |
 | `.docspress/brief.md` | What this repo's docs must contain and the checks they must pass | Write one before generating — step 3 |
 | `generate-docs-from-source` in the skill list | The generator is installed (it ships vendored) | Fetch it (step 1) before writing any page |
 
@@ -59,13 +60,9 @@ Read before acting. Never assume a repo's shape.
 
 Content generation is deliberately not duplicated here. `generate-docs-from-source` ships
 **vendored with this library** from
-[`linchpin/docspress`](https://github.com/linchpin/docspress), our fork of
-`Automattic/docspress`, pinned to a reviewed SHA — so it is normally already installed
-alongside this skill.
-
-The fork is load-bearing, not a convenience copy: it is the version that reads the per-repo
-`.docspress/brief.md` in step 3. Upstream's generator ignores that file, so the two are not
-interchangeable.
+[`linchpin/docspress`](https://github.com/linchpin/docspress), pinned to a reviewed SHA — so it
+is normally already installed alongside this skill. It reads the per-repo
+`.docspress/brief.md` in step 3.
 
 If it is missing — an older install, or `--skip-upstream` — fetch it directly:
 
@@ -164,46 +161,41 @@ deletion. With several repos publishing below one shared parent page, each one t
 others' pages as removed documentation and trashes them on its first non-dry-run.
 
 `managed-path` narrows ownership to one branch below the root, so a sync only cleans up its
-own removed docs. It is **not in upstream `Automattic/docspress`** — which is the entire
-reason the workflow pins the `linchpin/docspress` fork. Verify the pin before trusting it:
+own removed docs. Confirm `v2` declares it before trusting it:
 
 ```bash
-gh api repos/linchpin/docspress/commits/<sha> --jq '.files[].filename'
+gh api repos/linchpin/docspress/contents/action.yml -H 'Accept: application/vnd.github.raw' \
+  --method GET -f ref=v2 | grep -A2 'managed-path:'
 ```
-
-`dist/index.js` in that list means the input is compiled into the bundle the action
-actually runs, not just declared in `action.yml`.
 
 → **Checkable:** `managed-path` names this repo's segment and nothing broader.
 
 ## Step 5 — The token
 
-The workflow reads `WP_ACCESS_TOKEN`, which can be set as a **repository secret** or as an
-**organisation secret** shared by every repo that publishes to the site. A repository secret
-takes precedence over an organisation secret with the same name. There is normally nothing
-to provision.
-
-**Do not report it as a blocker on a `gh secret list` miss.** That command lists only
-*repository* secrets, so an organisation secret never appears in it. Reading absence there
-as "the token is missing" produces a confident false blocker on every repo that inherits it:
+The workflow reads `WP_ACCESS_TOKEN`, which can be a **repository secret** or an
+**organization secret** shared by the repos that publish to the site. A repository secret
+takes precedence over an organization secret with the same name. Confirm the name is in one
+of the two lists before the first run:
 
 ```bash
-# Lists repository secrets ONLY — an empty result proves nothing about an organisation secret.
-gh secret list --repo <owner>/<repo>
+gh secret list --repo <owner>/<repo>                                              # repository secrets
+gh api repos/<owner>/<repo>/actions/organization-secrets --jq '.secrets[].name'   # inherited organization secrets
 ```
 
-Listing organisation secrets needs the `admin:org` scope, which an agent normally will not
-have, so treat "cannot verify" as the expected state rather than a problem.
+Check both. The first never shows an organization secret, so a miss there alone proves
+nothing. The second needs only ordinary access to the repo, not the `admin:org` scope. If
+both calls succeed and neither lists the token, it is missing: tell the repo owner before the
+first run. If a call fails, say you couldn't check and let the dry run decide.
 
-The real signal is the first dry run — a workflow-run result, not something to predict
-beforehand:
+A listed secret can still be rejected, and the dry run shows that:
 
 | The run fails with | Meaning |
 | --- | --- |
 | `Input required and not supplied: wordpress-access-token` | No secret by that name reaches this repo, at either level |
 | A 401 or 403 from WordPress | The token arrives but WordPress rejects it — revoked, or issued without the `global` scope |
 
-→ **Checkable:** nothing to do unless a run has actually failed on auth.
+→ **Checkable:** `WP_ACCESS_TOKEN` appears in at least one of the two lists, or the gap is
+reported to the repo owner.
 
 ## Step 6 — Verify locally, before any run
 
@@ -258,15 +250,14 @@ names the valid values for one attribute — rather than the skill table or an e
   trash another project's pages.
 - **Never widen `managed-path` to `root-slug`.** That hands this repo ownership of every
   sibling project's pages.
-- **Never SHA-pin `linchpin/docspress`.** It is our own fork, in our own organisation,
+- **Never SHA-pin `linchpin/docspress`.** It is our own project, in our own organization,
   behind branch protection, so a SHA pin defends against nothing while guaranteeing the
   workflow misses its fixes. Use `@v2` — it moves forward as fixes land. The Action, theme,
   and blocks plugin share one version line, so a breaking change in any of them starts
   `v3`, and `v1` stopped at 1.3.1. `actions/checkout` **is** third party and stays
   SHA-pinned, because this job is exposed to a WordPress token.
 - **Never add, mint, or move `WP_ACCESS_TOKEN` yourself.** When a run fails on it, report
-  the failure and let the repo owner set it, as a repository or organisation secret. Its
-  absence from `gh secret list --repo` is not a failure.
+  the failure and let the repo owner set it, as a repository or organization secret.
 - **Never enable `mode: reconcile`** without explicit sign-off and the loop guard; merging
   the action's own sync branch produces a push that syncs back forever.
 - If a dry run reports deletions you cannot account for, **stop and report** rather than

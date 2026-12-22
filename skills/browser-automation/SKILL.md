@@ -1,7 +1,7 @@
 ---
 name: browser-automation
-description: Drive a browser for QA, screenshots, and dogfooding — Chrome DevTools MCP against real Chrome first, Playwright headless as the scripted fallback, with auth and cookie handling. Use when a task needs to load a page, click through a flow, capture screenshots, read console errors or network failures, or test a local site in a browser. Not for deciding what to test — use `web-qa`.
-version: 1.1.0
+description: Drive a browser for QA, screenshots, and dogfooding — Chrome DevTools MCP against real Chrome first, Playwright headless for scripted runs, Claude in Chrome when neither fits, with auth and cookie handling. Use when a task needs to load a page, click through a flow, capture screenshots, read console errors or network failures, or test a local site in a browser. Not for deciding what to test — use `web-qa`.
+version: 1.2.0
 allowed-tools: Read Grep Glob
 ---
 
@@ -10,7 +10,7 @@ allowed-tools: Read Grep Glob
 One decision, made once: **real Chrome via the Chrome DevTools MCP is the default**, because
 it carries your actual sessions, extensions, and cookies — which is what makes local
 dogfooding realistic. Headless Playwright is the fallback for scripted, repeatable, or
-parallel runs.
+parallel runs. Claude in Chrome comes next, for what the first two can't get through.
 
 Skills that need a browser ([`web-qa`](../web-qa/SKILL.md),
 [`wp-audit`](../wp-audit/SKILL.md), [`design-previews`](../design-previews/SKILL.md))
@@ -40,13 +40,16 @@ skills state *what* to do in the browser; this states *how to get one*.
 | --- | --- | --- | --- |
 | 1 | **Chrome DevTools MCP** (`new_page`, `navigate_page`, `click`, `fill_form`, `take_screenshot`, `list_console_messages`, `list_network_requests`, `emulate`, `resize_page`) | Default. Real Chrome, real sessions, already-authenticated apps, local sites, visual checks | Uses the user's browser — visible, and shares their state |
 | 2 | **Playwright MCP / CLI** | Scripted or repeatable runs, parallel pages, CI-shaped work, or when Chrome isn't available | Clean profile — auth must be handled explicitly |
-| 3 | **Ask** | Neither is available | — |
+| 3 | **Claude in Chrome** (`claude-in-chrome` tools) | The first two can't do the step: a bot check or sign-in refuses an automated browser, another session holds the DevTools browser, or neither is available. Also when the user asks for it | Drives the user's own signed-in Chrome, with no isolated contexts |
+| 4 | **Ask** | None of these is available | — |
 
-Both `mantle` and `linchpin.com` already have Playwright configured with e2e suites, so a
-scripted fallback usually has an existing harness to slot into.
+The order is a priority, not a ban: move down a rung when the one above doesn't fit the step,
+and say why. Check the repo for a Playwright config first, since a scripted run often has an
+existing harness to slot into.
 
-Do **not** reach for `claude-in-chrome` tools — they conflict with the Chrome DevTools MCP
-session and are not part of this ladder.
+On the Claude in Chrome rung, open a tab of your own, leave the user's other tabs alone, and
+let them type any password or second-factor code. Go back to the default browser when that
+step is done.
 
 ## Procedure
 
@@ -85,9 +88,8 @@ session and are not part of this ladder.
 - **Never store credentials, cookies, or auth state in the repo.** Use the browser's existing
   session or a gitignored auth file.
 - **Never navigate anywhere the task didn't call for.** Stay on the target application.
-- **Never reach for `claude-in-chrome` tools.** They fight the Chrome DevTools MCP for the
-  same browser session; the ladder above is the whole set. This is stated here as well as in
-  the ladder because it's the one rule another skill is most likely to trip over.
+- **Don't drive one flow from two browser tools at once.** Finish or close the step in one
+  before moving to another rung; their sessions and sign-ins are separate.
 - If the browser tooling fails twice in a row, stop and report it rather than cycling through
   variations of the same call.
 
