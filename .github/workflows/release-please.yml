@@ -22,7 +22,9 @@ jobs:
       - uses: googleapis/release-please-action@v5
         id: release
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          # Not GITHUB_TOKEN: a release it creates raises no `release: published`
+          # event, so release-post.yml would never announce it.
+          token: ${{ secrets.GH_BOT_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
