@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 format: one directory per skill, each with a `SKILL.md`), plus a zero-dependency Node
 installer that copies them into a coding agent's skills directory.
 
-**The skills are the product; the installer is ~200 lines of plumbing.** Most work here is
+**The skills are the product; the installer is plumbing.** Most work here is
 writing/editing Markdown that another agent will later follow as instructions. There is no
 build step and no runtime dependencies — the automated checks are the skill validator and
 the version gate.
@@ -38,7 +38,7 @@ Verify the installer end-to-end without touching your real skills dirs — it wr
 mkdir -p /tmp/skills-test && cd /tmp/skills-test
 node <repo>/bin/install.mjs --skip-upstream --dry-run     # plan only, writes nothing
 node <repo>/bin/install.mjs --skip-upstream          # Linchpin skills only, offline-safe
-node <repo>/bin/install.mjs --skip-upstream --agent all   # all four agent directories
+node <repo>/bin/install.mjs --skip-upstream --agent all   # all four agents (five directories)
 node <repo>/bin/install.mjs                          # also fetches the pinned upstream tarball
 ```
 
@@ -56,8 +56,9 @@ publish job. npm auth is **Trusted Publishing (OIDC)** — this repo and
 `.github/workflows/release-please.yml` are registered as a trusted publisher, so there is no
 token to rotate and no credential to supply.
 
-The package ships only `bin/`, `skills/`, `upstream.json`, `README.md` (`files` in
-`package.json`) — a new top-level file will NOT be published unless added there.
+The package ships only what `files` in `package.json` lists: `bin/`, `skills/`,
+`upstream.json`, `retired.json`, `CHANGELOG.md` and `README.md`. A new top-level file will
+NOT be published unless added there.
 `README.md` is also a release-please `extra-files` version target, so leave its
 `x-release-please-*` markers alone.
 
@@ -67,7 +68,7 @@ The package ships only `bin/`, `skills/`, `upstream.json`, `README.md` (`files` 
 
 | Tier | Lives in | Owns |
 | --- | --- | --- |
-| Base layer | `WordPress/agent-skills` upstream, pinned in `upstream.json`, fetched at install time (never committed here) | Generic "how WordPress works" |
+| Base layer | `WordPress/agent-skills` and our `linchpin/docspress` fork, pinned in `upstream.json`, fetched at install time (never committed here) | Generic "how WordPress works", plus `generate-docs-from-source` |
 | **Linchpin tooling — this repo** | `skills/` | Portable, cross-project agency practice |
 | Project layer | each project's own `AGENTS.md`/`CLAUDE.md` | One site's blocks, palette, paths, quirks |
 
@@ -88,8 +89,9 @@ where they conflict with the base layer.
 - `scripts/validate-skills.mjs` — enforces the authoring standard (frontmatter, required
   sections, portability, referenced files, README catalog row). Repo tooling, deliberately
   **not** in `package.json` `files` — it doesn't ship to consumers.
-- `upstream.json` — pinned commit SHA plus the curated list of upstream skill names.
-  Upstream has no releases; bumping `ref` changes agent behavior silently, so bump
+- `upstream.json` — one entry per source repo (`WordPress/agent-skills` and
+  `linchpin/docspress`), each with a pinned commit SHA and its curated skill names.
+  Bumping a `ref` changes agent behavior silently, so bump
   deliberately and re-test. Upstream fetch is **best-effort**: any failure (offline, no
   `tar`, renamed skill) warns and still installs the Linchpin skills.
 - `README.md` — the human-facing index. Its **Available skills** table is maintained by
