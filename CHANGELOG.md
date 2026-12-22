@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.15.0](https://github.com/linchpin/skills/compare/v1.14.0...v1.15.0) (2026-12-22)
+
+
+### Features ✨
+
+* **AT-157:** Add qa-site-coverage to keep a site's QA suite in step with its pages ([#96](https://github.com/linchpin/skills/issues/96)) ([f42e2a3](https://github.com/linchpin/skills/commit/f42e2a37955a643c046137c3c6668e96977de9fa))
+* **AT-187:** Write QA tests with the project viewports in mind ([#99](https://github.com/linchpin/skills/issues/99)) ([a9aab98](https://github.com/linchpin/skills/commit/a9aab981fd6ec616ea6fa0f4516a79f6954c2acc))
+* **AT-190:** Write a site's QA suite from production, once for every environment ([#98](https://github.com/linchpin/skills/issues/98)) ([c342ef3](https://github.com/linchpin/skills/commit/c342ef39bc0a9462fcabbaec2e42355f1ed0929a))
+* **LB-193:** Standardize HTML rendering for WordPress plugins, themes and blocks ([#100](https://github.com/linchpin/skills/issues/100)) ([bded970](https://github.com/linchpin/skills/commit/bded9703a68e326a5d7f50646be3c282a1a45c15))
+* **NO-TASK:** Allow Claude in Chrome as a fallback and check for the docs token ([#102](https://github.com/linchpin/skills/issues/102)) ([420501c](https://github.com/linchpin/skills/commit/420501c9ac944ed5bb3822859acad47be31ac457))
+
+
+### Bug Fixes 🐛
+
+* **NO-TASK:** Run the Lighthouse script when the skill is installed as a symlink ([4feb320](https://github.com/linchpin/skills/commit/4feb320f03f7a8e0124102e5f63cdb6f335b1060))
+
 ## [1.14.0](https://github.com/linchpin/skills/compare/v1.13.0...v1.14.0) (2026-12-19)
 
 
